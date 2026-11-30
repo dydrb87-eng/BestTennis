@@ -413,8 +413,8 @@
         grid-template-columns: 1fr;
         gap: 10px;
       }
-      .vs-divider {
-        display: none;
+      .center-score-box {
+        padding: 4px 0;
       }
     }
 
@@ -424,6 +424,14 @@
       border-radius: var(--radius-sm);
       padding: 12px 16px;
       transition: var(--transition);
+    }
+
+    .team-box.team-box-b .team-label {
+      flex-direction: row-reverse;
+    }
+
+    .team-box.team-box-b .player-row {
+      justify-content: flex-end;
     }
 
     .team-box.winner {
@@ -473,35 +481,41 @@
     .badge-m { background: #3b82f6; color: white; }
     .badge-f { background: #ec4899; color: white; }
 
-    .vs-divider {
-      font-size: 1.1rem;
-      font-weight: 900;
-      color: var(--vivid-yellow);
-      text-align: center;
-      padding: 0 4px;
+    /* Center Score Display between Team A & Team B */
+    .center-score-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 6px;
     }
 
-    /* Score Display in Match Card */
-    .score-banner {
+    .vs-label-mini {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: var(--vivid-yellow);
+      letter-spacing: 0.08em;
+      opacity: 0.85;
+    }
+
+    .center-score-row {
       display: flex;
-      justify-content: center;
       align-items: center;
-      gap: 16px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px dashed rgba(255, 255, 255, 0.15);
+      justify-content: center;
+      gap: 8px;
     }
 
     .score-number {
-      font-size: 2.2rem;
+      font-size: 1.85rem;
       font-weight: 900;
-      width: 60px;
+      width: 50px;
       text-align: center;
       color: var(--text-main);
       background: rgba(0, 0, 0, 0.35);
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.2);
-      line-height: 1.3;
+      line-height: 1.35;
     }
 
     .score-number.win-score {
@@ -511,7 +525,7 @@
     }
 
     .score-colon {
-      font-size: 2rem;
+      font-size: 1.7rem;
       font-weight: 900;
       color: var(--vivid-yellow);
     }
@@ -992,7 +1006,7 @@
               </div>
 
               <div class="teams-grid">
-                <div class="team-box ${winnerA ? 'winner' : ''}">
+                <div class="team-box team-box-a ${winnerA ? 'winner' : ''}">
                   <div class="team-label">
                     <span>팀 A</span>
                     ${winnerA ? '<span style="color:var(--vivid-yellow); font-weight:800;">👑 WIN</span>' : ''}
@@ -1003,9 +1017,16 @@
                   </div>
                 </div>
 
-                <div class="vs-divider">VS</div>
+                <div class="center-score-box">
+                  <span class="vs-label-mini">VS</span>
+                  <div class="center-score-row">
+                    <div class="score-number ${winnerA ? 'win-score' : ''}">${m.scoreA !== undefined && m.scoreA !== '' ? m.scoreA : '-'}</div>
+                    <div class="score-colon">:</div>
+                    <div class="score-number ${winnerB ? 'win-score' : ''}">${m.scoreB !== undefined && m.scoreB !== '' ? m.scoreB : '-'}</div>
+                  </div>
+                </div>
 
-                <div class="team-box ${winnerB ? 'winner' : ''}">
+                <div class="team-box team-box-b ${winnerB ? 'winner' : ''}">
                   <div class="team-label">
                     <span>팀 B</span>
                     ${winnerB ? '<span style="color:var(--vivid-yellow); font-weight:800;">👑 WIN</span>' : ''}
@@ -1015,12 +1036,6 @@
                     ${getPlayerChip(m.teamB[1])}
                   </div>
                 </div>
-              </div>
-
-              <div class="score-banner">
-                <div class="score-number ${winnerA ? 'win-score' : ''}">${m.scoreA !== undefined && m.scoreA !== '' ? m.scoreA : '-'}</div>
-                <div class="score-colon">:</div>
-                <div class="score-number ${winnerB ? 'win-score' : ''}">${m.scoreB !== undefined && m.scoreB !== '' ? m.scoreB : '-'}</div>
               </div>
             </div>
           `;
