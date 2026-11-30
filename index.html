@@ -1882,18 +1882,33 @@
         created.forEach((m, idx) => { m.gameNumber = (this.matches.length + idx + 1); });
         return created;
       },
+      getRecentMatchPlayerIds(offsetFromEnd) {
+        const idx = this.matches.length - offsetFromEnd;
+        if (idx < 0 || idx >= this.matches.length) return new Set();
+        const m = this.matches[idx];
+        return new Set([...(m.teamA || []), ...(m.teamB || [])].filter(Boolean));
+      },
+      filterCandidatesByRest(players, minNeeded) {
+        const prev1Ids = this.getRecentMatchPlayerIds(1); // 1게임 전
+        const prev2Ids = this.getRecentMatchPlayerIds(2); // 2게임 전
+
+        // 1차: 1게임 전, 2게임 전 모두 제외
+        const restBoth = players.filter(p => !prev1Ids.has(p.id) && !prev2Ids.has(p.id));
+        if (restBoth.length >= minNeeded) return restBoth;
+
+        // 2차 예외처리: 인원이 부족하면 2게임 전 대상자부터 허용 (1게임 전은 계속 제외)
+        const restOne = players.filter(p => !prev1Ids.has(p.id));
+        if (restOne.length >= minNeeded) return restOne;
+
+        // 3차 예외처리: 그래도 부족하면 1게임 전 대상자까지 허용
+        return players;
+      },
       findRegularMatch(eligiblePlayers, counts) {
-        const lastMatch = this.matches.length > 0 ? this.matches[this.matches.length - 1] : null;
-        const recentPlayedIds = new Set(lastMatch ? [...(lastMatch.teamA || []), ...(lastMatch.teamB || [])].filter(Boolean) : []);
+        const males = eligiblePlayers.filter(p => p.gender === 'M');
+        const females = eligiblePlayers.filter(p => p.gender === 'F');
 
-        let males = eligiblePlayers.filter(p => p.gender === 'M');
-        let females = eligiblePlayers.filter(p => p.gender === 'F');
-
-        const restMales = males.filter(p => !recentPlayedIds.has(p.id));
-        const restFemales = females.filter(p => !recentPlayedIds.has(p.id));
-
-        const eligibleMales = (restMales.length >= 4 ? restMales : males).sort((a, b) => (counts[a.id] - counts[b.id]) || (Math.random() - 0.5));
-        const eligibleFemales = (restFemales.length >= 4 ? restFemales : females).sort((a, b) => (counts[a.id] - counts[b.id]) || (Math.random() - 0.5));
+        const eligibleMales = [...this.filterCandidatesByRest(males, 4)].sort((a, b) => (counts[a.id] - counts[b.id]) || (Math.random() - 0.5));
+        const eligibleFemales = [...this.filterCandidatesByRest(females, 4)].sort((a, b) => (counts[a.id] - counts[b.id]) || (Math.random() - 0.5));
 
         const canMale = eligibleMales.length >= 4, canFemale = eligibleFemales.length >= 4;
         if (!canMale && !canFemale) return null;
@@ -1919,17 +1934,11 @@
         return result;
       },
       findMixedMatch(eligiblePlayers, counts) {
-        const lastMatch = this.matches.length > 0 ? this.matches[this.matches.length - 1] : null;
-        const recentPlayedIds = new Set(lastMatch ? [...(lastMatch.teamA || []), ...(lastMatch.teamB || [])].filter(Boolean) : []);
+        const males = eligiblePlayers.filter(p => p.gender === 'M');
+        const females = eligiblePlayers.filter(p => p.gender === 'F');
 
-        let males = eligiblePlayers.filter(p => p.gender === 'M');
-        let females = eligiblePlayers.filter(p => p.gender === 'F');
-
-        const restMales = males.filter(p => !recentPlayedIds.has(p.id));
-        const restFemales = females.filter(p => !recentPlayedIds.has(p.id));
-
-        const eligibleMales = (restMales.length >= 2 ? restMales : males).sort((a, b) => (counts[a.id] - counts[b.id]) || (Math.random() - 0.5));
-        const eligibleFemales = (restFemales.length >= 2 ? restFemales : females).sort((a, b) => (counts[a.id] - counts[b.id]) || (Math.random() - 0.5));
+        const eligibleMales = [...this.filterCandidatesByRest(males, 2)].sort((a, b) => (counts[a.id] - counts[b.id]) || (Math.random() - 0.5));
+        const eligibleFemales = [...this.filterCandidatesByRest(females, 2)].sort((a, b) => (counts[a.id] - counts[b.id]) || (Math.random() - 0.5));
 
         if (eligibleMales.length < 2 || eligibleFemales.length < 2) return null;
         const m1 = eligibleMales[0].id, m2 = eligibleMales[1].id, f1 = eligibleFemales[0].id, f2 = eligibleFemales[1].id;
