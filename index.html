@@ -927,7 +927,6 @@
             <div class="stat-pill"><span class="badge-f">여성</span> <strong id="femaleParticipantsCount">0</strong>명</div>
           </div>
           <div class="btn-group">
-            <button id="addParticipantBtn" class="btn btn-yellow"><i class="ph ph-plus-circle"></i> 행 추가</button>
             <button id="clearParticipantsBtn" class="btn btn-danger"><i class="ph ph-trash"></i> 전체 삭제</button>
           </div>
         </div>
@@ -939,10 +938,29 @@
                 <th style="width: 80px; text-align: center;">No</th>
                 <th>이름</th>
                 <th style="width: 160px;">성별</th>
-                <th style="width: 100px; text-align: center;">관리</th>
+                <th style="width: 110px; text-align: center;">관리</th>
               </tr>
             </thead>
             <tbody id="participantsTableBody"></tbody>
+            <tfoot>
+              <tr style="background: rgba(255, 255, 0, 0.08); border-top: 2px solid var(--vivid-yellow);">
+                <td style="width: 80px; text-align: center; font-weight: 800; color: var(--vivid-yellow);">신규</td>
+                <td>
+                  <input type="text" id="newParticipantNameInput" placeholder="이름을 입력하세요" style="border-color: var(--vivid-yellow);">
+                </td>
+                <td style="width: 160px;">
+                  <select id="newParticipantGenderSelect" style="border-color: var(--vivid-yellow);">
+                    <option value="M">남성 (M)</option>
+                    <option value="F">여성 (F)</option>
+                  </select>
+                </td>
+                <td style="width: 110px; text-align: center;">
+                  <button id="addParticipantBtn" class="btn btn-yellow" style="padding: 8px 14px; font-size: 1.05rem; width: 100%;">
+                    <i class="ph ph-plus-circle"></i> 등록
+                  </button>
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
@@ -1377,11 +1395,20 @@
         const fileInput = document.getElementById('excelFileInput');
         const dropzone = document.getElementById('dropzone');
         const addBtn = document.getElementById('addParticipantBtn');
+        const nameInput = document.getElementById('newParticipantNameInput');
         const clearBtn = document.getElementById('clearParticipantsBtn');
         const templateBtn = document.getElementById('downloadTemplateBtn');
 
         if (fileInput) fileInput.addEventListener('change', (e) => this.handleFileUpload(e.target.files[0]));
         if (addBtn) addBtn.addEventListener('click', () => this.addParticipant());
+        if (nameInput) {
+          nameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              this.addParticipant();
+            }
+          });
+        }
         if (clearBtn) clearBtn.addEventListener('click', () => this.clearAll());
         if (templateBtn) templateBtn.addEventListener('click', () => this.downloadTemplate());
       },
@@ -1442,10 +1469,26 @@
         XLSX.utils.book_append_sheet(wb, ws, '참가자양식'); XLSX.writeFile(wb, '테니스대회_참가자_양식.xlsx');
       },
       addParticipant() {
-        if (!AdminManager.checkAdmin('참가자 행 추가')) return;
+        if (!AdminManager.checkAdmin('참가자 등록')) return;
+        const nameInput = document.getElementById('newParticipantNameInput');
+        const genderSelect = document.getElementById('newParticipantGenderSelect');
+        const name = nameInput ? nameInput.value.trim() : '';
+        const gender = genderSelect ? genderSelect.value : 'M';
+
+        if (!name) {
+          Toast.show('등록할 참가자의 이름을 입력해주세요.', 'error');
+          if (nameInput) nameInput.focus();
+          return;
+        }
+
         UndoRedoManager.record();
-        this.list.push({ id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5), name: `선수 ${this.list.length + 1}`, gender: 'M' });
+        this.list.push({ id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5), name: name, gender: gender });
+        if (nameInput) {
+          nameInput.value = '';
+          nameInput.focus();
+        }
         this.render(); MatchingManager.render(); StatsManager.calculateAndRender(); App.saveState();
+        Toast.show(`[${name}] 참가자가 등록되었습니다.`);
       },
       updateParticipant(id, field, value) {
         if (!AdminManager.checkAdmin('참가자 정보 수정')) return;
@@ -1474,7 +1517,7 @@
         const tbody = document.getElementById('participantsTableBody'); if (!tbody) return;
         this.updateSummaryPills();
         if (this.list.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:36px; color:var(--text-muted);"><i class="ph ph-user-plus" style="font-size:2.5rem;"></i><p>등록된 참가자가 없습니다. 엑셀 파일을 업로드하거나 [행 추가] 버튼을 눌러주세요.</p></td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:36px; color:var(--text-muted);"><i class="ph ph-user-plus" style="font-size:2.5rem;"></i><p>등록된 참가자가 없습니다. 엑셀 파일을 업로드하거나 아래 입력란에서 이름과 성별을 입력한 후 [등록] 버튼을 눌러주세요.</p></td></tr>`;
           return;
         }
         tbody.innerHTML = this.list.map((p, index) => `
