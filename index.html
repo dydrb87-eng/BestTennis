@@ -2462,7 +2462,7 @@
     };
 
     const StatsManager = {
-      sortKey: 'winRate', sortOrder: 'desc',
+      sortKey: 'rank', sortOrder: 'asc',
       init() { this.bindEvents(); },
       bindEvents() {
         const exportExcelBtn = document.getElementById('exportExcelStatsBtn');
@@ -2484,7 +2484,7 @@
       },
       setSort(key) {
         if (this.sortKey === key) this.sortOrder = this.sortOrder === 'asc' ? 'desc' : 'asc';
-        else { this.sortKey = key; this.sortOrder = 'desc'; }
+        else { this.sortKey = key; this.sortOrder = (key === 'rank' || key === 'name') ? 'asc' : 'desc'; }
         this.calculateAndRender();
       },
       renderMonthCheckboxes() {
@@ -2560,15 +2560,27 @@
           st.winRate = st.played > 0 ? (st.wins / st.played) * 100 : 0;
           st.ptsDiff = st.ptsWon - st.ptsLost; return st;
         });
+        // 기본 순위 산정: 승 -> 득실차 -> 득점 (0경기는 하단)
         resultList.sort((a, b) => {
-          let valA = a[this.sortKey], valB = b[this.sortKey];
-          if (valA === valB) {
-            if (this.sortKey !== 'winRate') { valA = a.winRate; valB = b.winRate; }
-            if (valA === valB) { valA = a.ptsDiff; valB = b.ptsDiff; }
-          }
-          if (typeof valA === 'string') return this.sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-          return this.sortOrder === 'asc' ? valA - valB : valB - valA;
+          if (b.played === 0 && a.played > 0) return -1;
+          if (a.played === 0 && b.played > 0) return 1;
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          if (b.ptsDiff !== a.ptsDiff) return b.ptsDiff - a.ptsDiff;
+          if (b.ptsWon !== a.ptsWon) return b.ptsWon - a.ptsWon;
+          return a.name.localeCompare(b.name);
         });
+        resultList.forEach((st, idx) => { st.rank = idx + 1; });
+
+        if (this.sortKey !== 'rank' || this.sortOrder !== 'asc') {
+          resultList.sort((a, b) => {
+            const valA = a[this.sortKey], valB = b[this.sortKey];
+            let cmp = 0;
+            if (typeof valA === 'string') cmp = valA.localeCompare(valB);
+            else cmp = valA - valB;
+            if (cmp === 0) return a.rank - b.rank;
+            return this.sortOrder === 'asc' ? cmp : -cmp;
+          });
+        }
         return resultList;
       },
       calculateAndRender() {
@@ -2585,15 +2597,15 @@
         }
         const stats = this.calculateStats();
         if (stats.length === 0) { tbody.innerHTML = `<tr><td colspan="11" class="empty-state"><i class="ph ph-chart-bar"></i><p>등록된 참가자가 없습니다.</p></td></tr>`; return; }
-        tbody.innerHTML = stats.map((st, index) => {
+        tbody.innerHTML = stats.map((st) => {
           let rankBadgeClass = 'rank-badge';
-          if (index === 0) rankBadgeClass += ' rank-1'; else if (index === 1) rankBadgeClass += ' rank-2'; else if (index === 2) rankBadgeClass += ' rank-3';
+          if (st.rank === 1) rankBadgeClass += ' rank-1'; else if (st.rank === 2) rankBadgeClass += ' rank-2'; else if (st.rank === 3) rankBadgeClass += ' rank-3';
           const genderBadge = st.gender === 'F' ? '<span class="badge-f">(여)</span>' : '<span class="badge-m">(남)</span>';
           let diffClass = 'diff-zero', diffSign = '';
           if (st.ptsDiff > 0) { diffClass = 'diff-positive'; diffSign = '+'; } else if (st.ptsDiff < 0) { diffClass = 'diff-negative'; }
           return `
             <tr>
-              <td style="text-align: center;"><span class="${rankBadgeClass}">${index + 1}</span></td>
+              <td style="text-align: center;"><span class="${rankBadgeClass}">${st.rank}</span></td>
               <td><strong>${st.name}</strong> ${genderBadge}</td>
               <td style="text-align: center; font-weight: 800; color: var(--vivid-yellow);">${st.tournamentCount}</td>
               <td style="text-align: center; font-weight: 800;">${st.played}</td>

@@ -738,7 +738,7 @@
             <i class="ph ph-ranking"></i> 통계
           </h2>
           <span style="color: var(--text-muted); font-size: 0.9rem;">
-            * 순위 기준: 승 &gt; 득실차 &gt; 승률 &gt; 최소 패배 (항목 클릭 시 정렬)
+            * 순위 기준: 승 &gt; 득실차 &gt; 득점 (항목 클릭 시 정렬)
           </span>
         </div>
 
@@ -1174,15 +1174,14 @@
           });
         });
 
-        // 1. 순위 산정: 1순위 승(wins), 2순위 득실차(ptsDiff), 3순위 승률, 4순위 최소 패배 (0경기는 하단)
+        // 1. 순위 산정: 1순위 승(wins), 2순위 득실차(ptsDiff), 3순위 득점(ptsWon) (0경기는 하단)
         const statList = Object.values(stats);
         statList.sort((a, b) => {
           if (b.played === 0 && a.played > 0) return -1;
           if (a.played === 0 && b.played > 0) return 1;
           if (b.wins !== a.wins) return b.wins - a.wins;
           if (b.ptsDiff !== a.ptsDiff) return b.ptsDiff - a.ptsDiff;
-          if (b.winRate !== a.winRate) return b.winRate - a.winRate;
-          if (a.losses !== b.losses) return a.losses - b.losses;
+          if (b.ptsWon !== a.ptsWon) return b.ptsWon - a.ptsWon;
           return a.name.localeCompare(b.name);
         });
         statList.forEach((st, idx) => { st.rank = idx + 1; });
