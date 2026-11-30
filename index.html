@@ -882,17 +882,6 @@
         </svg>
       </div>
 
-      <!-- Admin Mode Bar -->
-      <div class="admin-bar">
-        <button id="adminAuthBtn" class="btn btn-secondary admin-auth-btn" onclick="AdminManager.toggleAdmin()">
-          <i class="ph ph-lock-key"></i> 🔒 관리자 인증
-        </button>
-        <button id="changeAdminPwBtn" class="btn btn-secondary admin-auth-btn" style="display: none;" onclick="AdminManager.openChangePasswordModal()">
-          <i class="ph ph-key"></i> 🔑 비번 변경
-        </button>
-        <span id="adminStatusBadge" class="admin-status-badge">🔒 뷰어 모드 (편집 불가)</span>
-      </div>
-
       <!-- Cloud Sync & Member Viewer Bar -->
       <div class="cloud-sync-bar" style="display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px 16px; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -1135,35 +1124,6 @@
     </section>
   </div>
 
-  <!-- Admin Auth Modal (Password Masked) -->
-  <div id="adminAuthModal" class="admin-modal-overlay" onclick="if(event.target === this) AdminManager.closeAuthModal()">
-    <div class="admin-modal">
-      <h3><i class="ph ph-lock-key"></i> 관리자 인증</h3>
-      <p style="font-size: 0.95rem; color: var(--text-muted);">관리자 비밀번호를 입력하세요.</p>
-      <input type="password" id="adminPasswordInput" placeholder="비밀번호 입력" autocomplete="off"
-             onkeydown="if(event.key === 'Enter'){ event.preventDefault(); AdminManager.submitAuth(); }">
-      <div class="admin-modal-actions">
-        <button class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.95rem;" onclick="AdminManager.closeAuthModal()">취소</button>
-        <button class="btn btn-yellow" style="padding: 8px 18px; font-size: 0.95rem;" onclick="AdminManager.submitAuth()">확인</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Change Admin Password Modal (Password Masked) -->
-  <div id="changeAdminPwModal" class="admin-modal-overlay" onclick="if(event.target === this) AdminManager.closeChangePwModal()">
-    <div class="admin-modal">
-      <h3><i class="ph ph-key"></i> 관리자 비밀번호 변경</h3>
-      <input type="password" id="curAdminPwInput" placeholder="현재 비밀번호" autocomplete="off">
-      <input type="password" id="newAdminPwInput" placeholder="새 비밀번호" autocomplete="off">
-      <input type="password" id="confirmAdminPwInput" placeholder="새 비밀번호 확인" autocomplete="off"
-             onkeydown="if(event.key === 'Enter'){ event.preventDefault(); AdminManager.submitChangePassword(); }">
-      <div class="admin-modal-actions">
-        <button class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.95rem;" onclick="AdminManager.closeChangePwModal()">취소</button>
-        <button class="btn btn-yellow" style="padding: 8px 18px; font-size: 0.95rem;" onclick="AdminManager.submitChangePassword()">변경</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     const Toast = {
       show(message, type = 'info') {
@@ -1182,178 +1142,26 @@
       }
     };
 
-    /* 🔒 관리자 인증 & 권한 모듈 (비밀번호 미표시, 미인증 시 뷰어 모드 전용) */
+    /* 🔓 관리자 인증 & 권한 모듈 (상시 전체 권한 개방) */
     const AdminManager = {
-      DEFAULT_PW: '1501',
-      PW_STORAGE_KEY: 'TENNIS_ADMIN_PW_V2',
-      SESSION_KEY: 'TENNIS_ADMIN_AUTH',
-      isAdmin: false,
+      isAdmin: true,
 
       init() {
-        this.isAdmin = sessionStorage.getItem(this.SESSION_KEY) === 'true';
+        this.isAdmin = true;
         this.updateUI();
       },
 
-      getAdminPw() {
-        return localStorage.getItem(this.PW_STORAGE_KEY) || this.DEFAULT_PW;
-      },
-
-      toggleAdmin() {
-        if (this.isAdmin) {
-          this.isAdmin = false;
-          sessionStorage.removeItem(this.SESSION_KEY);
-          if (typeof MatchingManager !== 'undefined') {
-            MatchingManager.selectedPlayerForChange = null;
-            MatchingManager.isMonthDeleteModeActive = false;
-          }
-          this.updateUI();
-          if (typeof App !== 'undefined' && App.renderAllViews) App.renderAllViews();
-          Toast.show('🔒 뷰어 모드로 전환되었습니다. (편집 불가)');
-        } else {
-          this.openAuthModal();
-        }
-      },
-
-      openAuthModal() {
-        const modal = document.getElementById('adminAuthModal');
-        const input = document.getElementById('adminPasswordInput');
-        if (input) input.value = '';
-        if (modal) modal.classList.add('open');
-        if (input) setTimeout(() => input.focus(), 50);
-      },
-
-      closeAuthModal() {
-        const modal = document.getElementById('adminAuthModal');
-        const input = document.getElementById('adminPasswordInput');
-        if (input) input.value = '';
-        if (modal) modal.classList.remove('open');
-      },
-
-      submitAuth() {
-        const input = document.getElementById('adminPasswordInput');
-        const entered = input ? input.value : '';
-        if (!entered) {
-          Toast.show('비밀번호를 입력하세요.', 'error');
-          if (input) input.focus();
-          return;
-        }
-        if (entered === this.getAdminPw()) {
-          this.isAdmin = true;
-          sessionStorage.setItem(this.SESSION_KEY, 'true');
-          this.closeAuthModal();
-          this.updateUI();
-          if (typeof App !== 'undefined' && App.renderAllViews) App.renderAllViews();
-          Toast.show('🔓 관리자 모드가 활성화되었습니다.');
-        } else {
-          Toast.show('비밀번호가 일치하지 않습니다.', 'error');
-          if (input) { input.value = ''; input.focus(); }
-        }
-      },
-
-      openChangePasswordModal() {
-        if (!this.checkAdmin('비밀번호 변경')) return;
-        const modal = document.getElementById('changeAdminPwModal');
-        ['curAdminPwInput', 'newAdminPwInput', 'confirmAdminPwInput'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.value = '';
-        });
-        if (modal) modal.classList.add('open');
-        const curEl = document.getElementById('curAdminPwInput');
-        if (curEl) setTimeout(() => curEl.focus(), 50);
-      },
-
-      closeChangePwModal() {
-        const modal = document.getElementById('changeAdminPwModal');
-        ['curAdminPwInput', 'newAdminPwInput', 'confirmAdminPwInput'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.value = '';
-        });
-        if (modal) modal.classList.remove('open');
-      },
-
-      submitChangePassword() {
-        const curEl = document.getElementById('curAdminPwInput');
-        const newEl = document.getElementById('newAdminPwInput');
-        const confEl = document.getElementById('confirmAdminPwInput');
-        const cur = curEl ? curEl.value : '';
-        const newPw = newEl ? newEl.value.trim() : '';
-        const conf = confEl ? confEl.value.trim() : '';
-
-        if (cur !== this.getAdminPw()) {
-          Toast.show('현재 비밀번호가 일치하지 않습니다.', 'error');
-          if (curEl) { curEl.value = ''; curEl.focus(); }
-          return;
-        }
-        if (!newPw) {
-          Toast.show('새 비밀번호를 입력하세요.', 'error');
-          if (newEl) newEl.focus();
-          return;
-        }
-        if (newPw !== conf) {
-          Toast.show('새 비밀번호 확인이 일치하지 않습니다.', 'error');
-          if (confEl) { confEl.value = ''; confEl.focus(); }
-          return;
-        }
-
-        localStorage.setItem(this.PW_STORAGE_KEY, newPw);
-        this.closeChangePwModal();
-        Toast.show('🔑 관리자 비밀번호가 변경되었습니다.');
-      },
-
-      checkAdmin(actionName = '편집') {
-        if (this.isAdmin) return true;
-        Toast.show(`🔒 [${actionName}] 기능은 관리자 인증 후 사용할 수 있습니다.`, 'error');
-        return false;
+      checkAdmin() {
+        return true;
       },
 
       updateUI() {
-        const authBtn = document.getElementById('adminAuthBtn');
-        const changePwBtn = document.getElementById('changeAdminPwBtn');
-        const badge = document.getElementById('adminStatusBadge');
-
-        if (authBtn) {
-          if (this.isAdmin) {
-            authBtn.className = 'btn btn-yellow admin-auth-btn';
-            authBtn.innerHTML = `<i class="ph ph-lock-key-open"></i> 🔓 관리자 해제`;
-          } else {
-            authBtn.className = 'btn btn-secondary admin-auth-btn';
-            authBtn.innerHTML = `<i class="ph ph-lock-key"></i> 🔒 관리자 인증`;
-          }
-        }
-        if (changePwBtn) {
-          changePwBtn.style.display = this.isAdmin ? 'inline-flex' : 'none';
-        }
-        if (badge) {
-          if (this.isAdmin) {
-            badge.className = 'admin-status-badge active';
-            badge.textContent = '🔓 관리자 모드 (편집 가능)';
-          } else {
-            badge.className = 'admin-status-badge';
-            badge.textContent = '🔒 뷰어 모드 (편집 불가)';
-          }
-        }
-
-        const lockIds = [
-          'dropzone', 'clearParticipantsBtn', 'addParticipantBtn',
-          'addMonthBtn', 'toggleMonthDeleteModeBtn',
-          'generateSetMatchBtn', 'generateSingleMatchBtn', 'deleteAllMatchesBtn',
-          'importMatchExcelBtn', 'importJsonBtn'
-        ];
-        lockIds.forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.classList.toggle('locked-btn', !this.isAdmin);
-        });
-
+        document.querySelectorAll('.locked-btn').forEach(el => el.classList.remove('locked-btn'));
         const regFooter = document.getElementById('participantRegisterFooter');
-        if (regFooter) regFooter.style.display = this.isAdmin ? '' : 'none';
-
+        if (regFooter) regFooter.style.display = '';
         document.getElementsByName('matchMode').forEach(radio => {
-          radio.disabled = !this.isAdmin;
+          radio.disabled = false;
         });
-
-        if (typeof UndoRedoManager !== 'undefined' && UndoRedoManager.updateButtons) {
-          UndoRedoManager.updateButtons();
-        }
       }
     };
 
