@@ -948,8 +948,24 @@
             <div class="stat-pill"><span class="badge-f">여성</span> <strong id="femaleParticipantsCount">0</strong>명</div>
           </div>
           <div class="btn-group">
-            <button id="clearParticipantsBtn" class="btn btn-danger locked-btn"><i class="ph ph-trash"></i> 전체 삭제</button>
+            <button id="clearParticipantsBtn" class="btn btn-danger"><i class="ph ph-trash"></i> 전체 삭제</button>
           </div>
+        </div>
+
+        <div id="participantRegisterBar" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: rgba(255, 255, 0, 0.08); border: 1.5px solid var(--vivid-yellow); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 18px;">
+          <span style="font-weight: 800; color: var(--vivid-yellow); font-size: 1.05rem; white-space: nowrap;">
+            <i class="ph ph-user-plus"></i> 신규 등록
+          </span>
+          <input type="text" id="newParticipantNameInput" placeholder="이름을 입력하세요"
+                 style="flex: 1; min-width: 160px; background: rgba(0, 0, 0, 0.45); border: 1.5px solid var(--vivid-yellow); border-radius: var(--radius-sm); color: white; padding: 10px 14px; font-size: 1.05rem; font-weight: 600; outline: none;">
+          <select id="newParticipantGenderSelect"
+                  style="width: 140px; background: rgba(0, 0, 0, 0.45); border: 1.5px solid var(--vivid-yellow); border-radius: var(--radius-sm); color: white; padding: 10px 14px; font-size: 1.05rem; font-weight: 600; outline: none; cursor: pointer;">
+            <option value="M">남성 (M)</option>
+            <option value="F">여성 (F)</option>
+          </select>
+          <button id="addParticipantBtn" class="btn btn-yellow" style="padding: 10px 20px; font-size: 1.05rem; white-space: nowrap;">
+            <i class="ph ph-plus-circle"></i> 등록
+          </button>
         </div>
 
         <div class="table-responsive">
@@ -963,25 +979,6 @@
               </tr>
             </thead>
             <tbody id="participantsTableBody"></tbody>
-            <tfoot id="participantRegisterFooter">
-              <tr style="background: rgba(255, 255, 0, 0.08); border-top: 2px solid var(--vivid-yellow);">
-                <td style="width: 80px; text-align: center; font-weight: 800; color: var(--vivid-yellow);">신규</td>
-                <td>
-                  <input type="text" id="newParticipantNameInput" placeholder="이름을 입력하세요" style="border-color: var(--vivid-yellow);">
-                </td>
-                <td style="width: 160px;">
-                  <select id="newParticipantGenderSelect" style="border-color: var(--vivid-yellow);">
-                    <option value="M">남성 (M)</option>
-                    <option value="F">여성 (F)</option>
-                  </select>
-                </td>
-                <td style="width: 110px; text-align: center;">
-                  <button id="addParticipantBtn" class="btn btn-yellow" style="padding: 8px 14px; font-size: 1.05rem; width: 100%;">
-                    <i class="ph ph-plus-circle"></i> 등록
-                  </button>
-                </td>
-              </tr>
-            </tfoot>
           </table>
         </div>
       </div>
