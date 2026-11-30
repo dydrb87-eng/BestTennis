@@ -932,7 +932,7 @@
           </div>
         </div>
 
-        <div class="dropzone locked-btn" id="dropzone" onclick="if(AdminManager.checkAdmin('엑셀 파일 업로드')) document.getElementById('excelFileInput').click()">
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('excelFileInput').click()">
           <i class="ph ph-cloud-arrow-up dropzone-icon"></i>
           <h2 style="font-weight: 800; font-size: 1.4rem; color: var(--vivid-yellow);">엑셀(.xlsx, .csv) 파일을 끌어다 놓거나 클릭하여 업로드하세요</h2>
           <p style="color: var(--text-muted); font-size: 1.1rem; margin-top: 8px;">
@@ -1075,13 +1075,13 @@
             <button class="btn btn-yellow" onclick="MatchExcelImporter.downloadMatchTemplate()">
               <i class="ph ph-download-simple"></i> 이전 경기 양식 다운로드
             </button>
-            <button id="importMatchExcelBtn" class="btn btn-yellow locked-btn" onclick="if(AdminManager.checkAdmin('이전 경기 엑셀 업로드')) document.getElementById('importMatchExcelInput').click()">
+            <button id="importMatchExcelBtn" class="btn btn-yellow" onclick="document.getElementById('importMatchExcelInput').click()">
               <i class="ph ph-file-arrow-up"></i> 이전 경기 엑셀 업로드
             </button>
             <input type="file" id="importMatchExcelInput" accept=".xlsx, .xls, .csv" style="display: none;" onchange="MatchExcelImporter.handleMatchFileUpload(this.files[0])">
 
             <button id="exportJsonDataBtn" class="btn btn-secondary"><i class="ph ph-export"></i> 데이터 백업</button>
-            <button id="importJsonBtn" class="btn btn-secondary locked-btn" onclick="if(AdminManager.checkAdmin('데이터 복원')) document.getElementById('importJsonFileInput').click()">
+            <button id="importJsonBtn" class="btn btn-secondary" onclick="document.getElementById('importJsonFileInput').click()">
               <i class="ph ph-import"></i> 복원
             </button>
             <input type="file" id="importJsonFileInput" accept=".json" style="display: none;">
