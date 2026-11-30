@@ -1093,9 +1093,14 @@
             <i class="ph ph-funnel"></i> 통계:
           </span>
           <div id="statsMonthCheckboxes" class="month-checkboxes-group"></div>
-          <button id="statsSelectAllBtn" class="btn btn-secondary btn-select-all-months" onclick="StatsManager.toggleSelectAllMonths()">
-            전체 선택
-          </button>
+          <div style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="statsSelectAllBtn" class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.95rem; white-space: nowrap;" onclick="StatsManager.toggleSelectAllMonths()">
+              전체 선택
+            </button>
+            <button id="statsResetFilterBtn" class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.95rem; white-space: nowrap;" onclick="StatsManager.resetFilters()" title="월별 선택 및 정렬 필터를 기본값으로 되돌립니다">
+              <i class="ph ph-arrow-counter-clockwise"></i> 필터 해제
+            </button>
+          </div>
         </div>
 
         <div class="table-responsive">
@@ -2516,6 +2521,13 @@
         const isAllSelected = App.monthList.every(m => App.selectedStatsMonths.includes(m));
         App.selectedStatsMonths = isAllSelected ? [] : [...App.monthList];
         this.calculateAndRender();
+      },
+      resetFilters() {
+        App.selectedStatsMonths = App.monthList ? [...App.monthList] : [];
+        this.sortKey = 'rank';
+        this.sortOrder = 'asc';
+        this.calculateAndRender();
+        Toast.show('통계 필터가 기본값(전체 선택 · 기본 순위)으로 초기화되었습니다.');
       },
       toggleMonthFilter(monthName, isChecked) {
         if (isChecked) { if (!App.selectedStatsMonths.includes(monthName)) App.selectedStatsMonths.push(monthName); }

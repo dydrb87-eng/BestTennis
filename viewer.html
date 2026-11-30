@@ -747,9 +747,14 @@
             <i class="ph ph-funnel"></i> 월별 통계:
           </span>
           <div id="viewerStatsMonthCheckboxes" class="month-checkboxes-group"></div>
-          <button id="viewerStatsSelectAllBtn" class="btn btn-link btn-select-all-months" onclick="ViewerApp.toggleSelectAllStatsMonths()">
-            전체 선택
-          </button>
+          <div style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="viewerStatsSelectAllBtn" class="btn btn-link" style="padding: 6px 14px; font-size: 0.9rem; white-space: nowrap;" onclick="ViewerApp.toggleSelectAllStatsMonths()">
+              전체 선택
+            </button>
+            <button id="viewerStatsResetFilterBtn" class="btn btn-link" style="padding: 6px 14px; font-size: 0.9rem; white-space: nowrap;" onclick="ViewerApp.resetStatsFilters()" title="월별 선택 및 정렬 필터를 기본값으로 되돌립니다">
+              <i class="ph ph-arrow-counter-clockwise"></i> 필터 해제
+            </button>
+          </div>
         </div>
 
         <div style="overflow-x: auto;">
@@ -952,6 +957,14 @@
         this.hasUserCustomizedStatsMonths = true;
         const isAllSelected = this.monthList.every(m => this.selectedStatsMonths.includes(m));
         this.selectedStatsMonths = isAllSelected ? [] : [...this.monthList];
+        this.renderLeaderboard();
+      },
+
+      resetStatsFilters() {
+        this.hasUserCustomizedStatsMonths = false;
+        this.selectedStatsMonths = this.monthList ? [...this.monthList] : [];
+        this.sortKey = 'rank';
+        this.sortOrder = 'asc';
         this.renderLeaderboard();
       },
 
