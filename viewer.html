@@ -865,12 +865,7 @@
         if (data.tournaments) this.tournaments = data.tournaments;
 
         if (!this.hasUserCustomizedStatsMonths) {
-          if (Array.isArray(data.selectedStatsMonths) && data.selectedStatsMonths.length > 0) {
-            const valid = data.selectedStatsMonths.filter(m => this.monthList.includes(m));
-            this.selectedStatsMonths = valid.length > 0 ? valid : [...this.monthList];
-          } else {
-            this.selectedStatsMonths = [...this.monthList];
-          }
+          this.selectedStatsMonths = [...this.monthList];
         } else {
           this.selectedStatsMonths = this.selectedStatsMonths.filter(m => this.monthList.includes(m));
         }

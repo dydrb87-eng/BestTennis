@@ -2773,7 +2773,7 @@
         else if (this.monthList.length > 0) this.activeMonth = this.monthList[0];
         if (data.tournaments) this.tournaments = data.tournaments;
         if (this.monthList && this.monthList.length > 0) {
-          this.selectedStatsMonths = [this.monthList[this.monthList.length - 1]];
+          this.selectedStatsMonths = [...this.monthList];
         } else {
           this.selectedStatsMonths = [];
         }
