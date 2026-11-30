@@ -506,7 +506,28 @@
     .blank-slot-item { background: rgba(255, 255, 0, 0.1) !important; border: 1.5px dashed var(--vivid-yellow) !important; padding: 4px 8px !important; }
 
     .month-filter-panel { background: var(--bg-secondary); border: 2px solid var(--border-color); border-radius: var(--radius-md); padding: 18px 24px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-    .month-checkboxes-group { display: flex; gap: 14px; flex-wrap: wrap; }
+    .month-checkboxes-group { display: flex; gap: 14px; flex-wrap: wrap; flex: 1; }
+    .btn-select-all-months { margin-left: auto; padding: 8px 16px; font-size: 0.95rem; white-space: nowrap; }
+
+    /* Admin Password Modal */
+    .admin-modal-overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; z-index: 10050; padding: 16px;
+    }
+    .admin-modal-overlay.open { display: flex; }
+    .admin-modal {
+      background: var(--bg-secondary); border: 2px solid var(--vivid-yellow); border-radius: var(--radius-lg);
+      padding: 26px 24px; width: 100%; max-width: 380px; box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .admin-modal h3 { font-size: 1.3rem; font-weight: 800; color: var(--vivid-yellow); display: flex; align-items: center; gap: 8px; }
+    .admin-modal input[type="password"] {
+      width: 100%; padding: 12px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-color); background: rgba(0,0,0,0.45);
+      color: var(--text-main); font-size: 1.1rem; font-weight: 700; outline: none;
+    }
+    .admin-modal input[type="password"]:focus { border-color: var(--vivid-yellow); }
+    .admin-modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
     .month-checkbox-item { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 1.15rem; font-weight: 700; background: rgba(255, 255, 255, 0.08); padding: 8px 16px; border-radius: 20px; border: 1.5px solid var(--border-color); }
     .month-checkbox-item input[type="checkbox"] { accent-color: var(--vivid-green); width: 20px; height: 20px; }
 
@@ -861,6 +882,17 @@
         </svg>
       </div>
 
+      <!-- Admin Mode Bar -->
+      <div class="admin-bar">
+        <button id="adminAuthBtn" class="btn btn-secondary admin-auth-btn" onclick="AdminManager.toggleAdmin()">
+          <i class="ph ph-lock-key"></i> 🔒 관리자 인증
+        </button>
+        <button id="changeAdminPwBtn" class="btn btn-secondary admin-auth-btn" style="display: none;" onclick="AdminManager.openChangePasswordModal()">
+          <i class="ph ph-key"></i> 🔑 비번 변경
+        </button>
+        <span id="adminStatusBadge" class="admin-status-badge">🔒 뷰어 모드 (편집 불가)</span>
+      </div>
+
       <!-- Cloud Sync & Member Viewer Bar -->
       <div class="cloud-sync-bar" style="display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px 16px; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -911,7 +943,7 @@
           </div>
         </div>
 
-        <div class="dropzone" id="dropzone" onclick="document.getElementById('excelFileInput').click()">
+        <div class="dropzone locked-btn" id="dropzone" onclick="if(AdminManager.checkAdmin('엑셀 파일 업로드')) document.getElementById('excelFileInput').click()">
           <i class="ph ph-cloud-arrow-up dropzone-icon"></i>
           <h2 style="font-weight: 800; font-size: 1.4rem; color: var(--vivid-yellow);">엑셀(.xlsx, .csv) 파일을 끌어다 놓거나 클릭하여 업로드하세요</h2>
           <p style="color: var(--text-muted); font-size: 1.1rem; margin-top: 8px;">
@@ -927,7 +959,7 @@
             <div class="stat-pill"><span class="badge-f">여성</span> <strong id="femaleParticipantsCount">0</strong>명</div>
           </div>
           <div class="btn-group">
-            <button id="clearParticipantsBtn" class="btn btn-danger"><i class="ph ph-trash"></i> 전체 삭제</button>
+            <button id="clearParticipantsBtn" class="btn btn-danger locked-btn"><i class="ph ph-trash"></i> 전체 삭제</button>
           </div>
         </div>
 
@@ -942,7 +974,7 @@
               </tr>
             </thead>
             <tbody id="participantsTableBody"></tbody>
-            <tfoot>
+            <tfoot id="participantRegisterFooter">
               <tr style="background: rgba(255, 255, 0, 0.08); border-top: 2px solid var(--vivid-yellow);">
                 <td style="width: 80px; text-align: center; font-weight: 800; color: var(--vivid-yellow);">신규</td>
                 <td>
@@ -1057,13 +1089,13 @@
             <button class="btn btn-yellow" onclick="MatchExcelImporter.downloadMatchTemplate()">
               <i class="ph ph-download-simple"></i> 이전 경기 양식 다운로드
             </button>
-            <button class="btn btn-yellow" onclick="document.getElementById('importMatchExcelInput').click()">
+            <button id="importMatchExcelBtn" class="btn btn-yellow locked-btn" onclick="if(AdminManager.checkAdmin('이전 경기 엑셀 업로드')) document.getElementById('importMatchExcelInput').click()">
               <i class="ph ph-file-arrow-up"></i> 이전 경기 엑셀 업로드
             </button>
             <input type="file" id="importMatchExcelInput" accept=".xlsx, .xls, .csv" style="display: none;" onchange="MatchExcelImporter.handleMatchFileUpload(this.files[0])">
 
             <button id="exportJsonDataBtn" class="btn btn-secondary"><i class="ph ph-export"></i> 데이터 백업</button>
-            <button class="btn btn-secondary" onclick="document.getElementById('importJsonFileInput').click()">
+            <button id="importJsonBtn" class="btn btn-secondary locked-btn" onclick="if(AdminManager.checkAdmin('데이터 복원')) document.getElementById('importJsonFileInput').click()">
               <i class="ph ph-import"></i> 복원
             </button>
             <input type="file" id="importJsonFileInput" accept=".json" style="display: none;">
@@ -1075,6 +1107,9 @@
             <i class="ph ph-funnel"></i> 통계:
           </span>
           <div id="statsMonthCheckboxes" class="month-checkboxes-group"></div>
+          <button id="statsSelectAllBtn" class="btn btn-secondary btn-select-all-months" onclick="StatsManager.toggleSelectAllMonths()">
+            전체 선택
+          </button>
         </div>
 
         <div class="table-responsive">
@@ -1100,6 +1135,35 @@
     </section>
   </div>
 
+  <!-- Admin Auth Modal (Password Masked) -->
+  <div id="adminAuthModal" class="admin-modal-overlay" onclick="if(event.target === this) AdminManager.closeAuthModal()">
+    <div class="admin-modal">
+      <h3><i class="ph ph-lock-key"></i> 관리자 인증</h3>
+      <p style="font-size: 0.95rem; color: var(--text-muted);">관리자 비밀번호를 입력하세요.</p>
+      <input type="password" id="adminPasswordInput" placeholder="비밀번호 입력" autocomplete="off"
+             onkeydown="if(event.key === 'Enter'){ event.preventDefault(); AdminManager.submitAuth(); }">
+      <div class="admin-modal-actions">
+        <button class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.95rem;" onclick="AdminManager.closeAuthModal()">취소</button>
+        <button class="btn btn-yellow" style="padding: 8px 18px; font-size: 0.95rem;" onclick="AdminManager.submitAuth()">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Admin Password Modal (Password Masked) -->
+  <div id="changeAdminPwModal" class="admin-modal-overlay" onclick="if(event.target === this) AdminManager.closeChangePwModal()">
+    <div class="admin-modal">
+      <h3><i class="ph ph-key"></i> 관리자 비밀번호 변경</h3>
+      <input type="password" id="curAdminPwInput" placeholder="현재 비밀번호" autocomplete="off">
+      <input type="password" id="newAdminPwInput" placeholder="새 비밀번호" autocomplete="off">
+      <input type="password" id="confirmAdminPwInput" placeholder="새 비밀번호 확인" autocomplete="off"
+             onkeydown="if(event.key === 'Enter'){ event.preventDefault(); AdminManager.submitChangePassword(); }">
+      <div class="admin-modal-actions">
+        <button class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.95rem;" onclick="AdminManager.closeChangePwModal()">취소</button>
+        <button class="btn btn-yellow" style="padding: 8px 18px; font-size: 0.95rem;" onclick="AdminManager.submitChangePassword()">변경</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const Toast = {
       show(message, type = 'info') {
@@ -1118,24 +1182,178 @@
       }
     };
 
-    /* 🔓 관리자 인증 & 권한 모듈 (상시 전체 권한 개방) */
+    /* 🔒 관리자 인증 & 권한 모듈 (비밀번호 미표시, 미인증 시 뷰어 모드 전용) */
     const AdminManager = {
-      isAdmin: true,
+      DEFAULT_PW: '1501',
+      PW_STORAGE_KEY: 'TENNIS_ADMIN_PW_V2',
+      SESSION_KEY: 'TENNIS_ADMIN_AUTH',
+      isAdmin: false,
 
       init() {
-        this.isAdmin = true;
+        this.isAdmin = sessionStorage.getItem(this.SESSION_KEY) === 'true';
         this.updateUI();
       },
 
-      checkAdmin() {
-        return true;
+      getAdminPw() {
+        return localStorage.getItem(this.PW_STORAGE_KEY) || this.DEFAULT_PW;
+      },
+
+      toggleAdmin() {
+        if (this.isAdmin) {
+          this.isAdmin = false;
+          sessionStorage.removeItem(this.SESSION_KEY);
+          if (typeof MatchingManager !== 'undefined') {
+            MatchingManager.selectedPlayerForChange = null;
+            MatchingManager.isMonthDeleteModeActive = false;
+          }
+          this.updateUI();
+          if (typeof App !== 'undefined' && App.renderAllViews) App.renderAllViews();
+          Toast.show('🔒 뷰어 모드로 전환되었습니다. (편집 불가)');
+        } else {
+          this.openAuthModal();
+        }
+      },
+
+      openAuthModal() {
+        const modal = document.getElementById('adminAuthModal');
+        const input = document.getElementById('adminPasswordInput');
+        if (input) input.value = '';
+        if (modal) modal.classList.add('open');
+        if (input) setTimeout(() => input.focus(), 50);
+      },
+
+      closeAuthModal() {
+        const modal = document.getElementById('adminAuthModal');
+        const input = document.getElementById('adminPasswordInput');
+        if (input) input.value = '';
+        if (modal) modal.classList.remove('open');
+      },
+
+      submitAuth() {
+        const input = document.getElementById('adminPasswordInput');
+        const entered = input ? input.value : '';
+        if (!entered) {
+          Toast.show('비밀번호를 입력하세요.', 'error');
+          if (input) input.focus();
+          return;
+        }
+        if (entered === this.getAdminPw()) {
+          this.isAdmin = true;
+          sessionStorage.setItem(this.SESSION_KEY, 'true');
+          this.closeAuthModal();
+          this.updateUI();
+          if (typeof App !== 'undefined' && App.renderAllViews) App.renderAllViews();
+          Toast.show('🔓 관리자 모드가 활성화되었습니다.');
+        } else {
+          Toast.show('비밀번호가 일치하지 않습니다.', 'error');
+          if (input) { input.value = ''; input.focus(); }
+        }
+      },
+
+      openChangePasswordModal() {
+        if (!this.checkAdmin('비밀번호 변경')) return;
+        const modal = document.getElementById('changeAdminPwModal');
+        ['curAdminPwInput', 'newAdminPwInput', 'confirmAdminPwInput'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        if (modal) modal.classList.add('open');
+        const curEl = document.getElementById('curAdminPwInput');
+        if (curEl) setTimeout(() => curEl.focus(), 50);
+      },
+
+      closeChangePwModal() {
+        const modal = document.getElementById('changeAdminPwModal');
+        ['curAdminPwInput', 'newAdminPwInput', 'confirmAdminPwInput'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        if (modal) modal.classList.remove('open');
+      },
+
+      submitChangePassword() {
+        const curEl = document.getElementById('curAdminPwInput');
+        const newEl = document.getElementById('newAdminPwInput');
+        const confEl = document.getElementById('confirmAdminPwInput');
+        const cur = curEl ? curEl.value : '';
+        const newPw = newEl ? newEl.value.trim() : '';
+        const conf = confEl ? confEl.value.trim() : '';
+
+        if (cur !== this.getAdminPw()) {
+          Toast.show('현재 비밀번호가 일치하지 않습니다.', 'error');
+          if (curEl) { curEl.value = ''; curEl.focus(); }
+          return;
+        }
+        if (!newPw) {
+          Toast.show('새 비밀번호를 입력하세요.', 'error');
+          if (newEl) newEl.focus();
+          return;
+        }
+        if (newPw !== conf) {
+          Toast.show('새 비밀번호 확인이 일치하지 않습니다.', 'error');
+          if (confEl) { confEl.value = ''; confEl.focus(); }
+          return;
+        }
+
+        localStorage.setItem(this.PW_STORAGE_KEY, newPw);
+        this.closeChangePwModal();
+        Toast.show('🔑 관리자 비밀번호가 변경되었습니다.');
+      },
+
+      checkAdmin(actionName = '편집') {
+        if (this.isAdmin) return true;
+        Toast.show(`🔒 [${actionName}] 기능은 관리자 인증 후 사용할 수 있습니다.`, 'error');
+        return false;
       },
 
       updateUI() {
-        document.querySelectorAll('.locked-btn').forEach(el => el.classList.remove('locked-btn'));
-        document.getElementsByName('matchMode').forEach(radio => {
-          radio.disabled = false;
+        const authBtn = document.getElementById('adminAuthBtn');
+        const changePwBtn = document.getElementById('changeAdminPwBtn');
+        const badge = document.getElementById('adminStatusBadge');
+
+        if (authBtn) {
+          if (this.isAdmin) {
+            authBtn.className = 'btn btn-yellow admin-auth-btn';
+            authBtn.innerHTML = `<i class="ph ph-lock-key-open"></i> 🔓 관리자 해제`;
+          } else {
+            authBtn.className = 'btn btn-secondary admin-auth-btn';
+            authBtn.innerHTML = `<i class="ph ph-lock-key"></i> 🔒 관리자 인증`;
+          }
+        }
+        if (changePwBtn) {
+          changePwBtn.style.display = this.isAdmin ? 'inline-flex' : 'none';
+        }
+        if (badge) {
+          if (this.isAdmin) {
+            badge.className = 'admin-status-badge active';
+            badge.textContent = '🔓 관리자 모드 (편집 가능)';
+          } else {
+            badge.className = 'admin-status-badge';
+            badge.textContent = '🔒 뷰어 모드 (편집 불가)';
+          }
+        }
+
+        const lockIds = [
+          'dropzone', 'clearParticipantsBtn', 'addParticipantBtn',
+          'addMonthBtn', 'toggleMonthDeleteModeBtn',
+          'generateSetMatchBtn', 'generateSingleMatchBtn', 'deleteAllMatchesBtn',
+          'importMatchExcelBtn', 'importJsonBtn'
+        ];
+        lockIds.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('locked-btn', !this.isAdmin);
         });
+
+        const regFooter = document.getElementById('participantRegisterFooter');
+        if (regFooter) regFooter.style.display = this.isAdmin ? '' : 'none';
+
+        document.getElementsByName('matchMode').forEach(radio => {
+          radio.disabled = !this.isAdmin;
+        });
+
+        if (typeof UndoRedoManager !== 'undefined' && UndoRedoManager.updateButtons) {
+          UndoRedoManager.updateButtons();
+        }
       }
     };
 
@@ -1169,6 +1387,7 @@
       },
 
       undo() {
+        if (!AdminManager.checkAdmin('되돌리기')) return;
         if (this.history.length === 0) {
           Toast.show('더 이상 되돌릴 작업이 없습니다.', 'info');
           return;
@@ -1193,6 +1412,7 @@
       },
 
       redo() {
+        if (!AdminManager.checkAdmin('다시 실행')) return;
         if (this.future.length === 0) {
           Toast.show('다시 실행할 작업이 없습니다.', 'info');
           return;
@@ -1220,12 +1440,14 @@
         const uBtn = document.getElementById('undoActionBtn');
         const rBtn = document.getElementById('redoActionBtn');
         if (uBtn) {
-          uBtn.disabled = this.history.length === 0;
-          uBtn.style.opacity = this.history.length === 0 ? '0.45' : '1';
+          const disabled = !AdminManager.isAdmin || this.history.length === 0;
+          uBtn.disabled = disabled;
+          uBtn.style.opacity = disabled ? '0.45' : '1';
         }
         if (rBtn) {
-          rBtn.disabled = this.future.length === 0;
-          rBtn.style.opacity = this.future.length === 0 ? '0.45' : '1';
+          const disabled = !AdminManager.isAdmin || this.future.length === 0;
+          rBtn.disabled = disabled;
+          rBtn.style.opacity = disabled ? '0.45' : '1';
         }
       }
     };
@@ -1233,6 +1455,7 @@
     window.addEventListener('keydown', (e) => {
       // 텍스트 인풋 등 입력 중일 때는 기본 편집 단축키 유지
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (!AdminManager.isAdmin) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         if (e.shiftKey) {
           e.preventDefault();
@@ -1628,6 +1851,7 @@
 
       /* 🔄 개별 멤버 선택 / 취소 / 즉시 맞교체 기능 (선수 클릭 시 바로 활성화) */
       selectPlayerForChange(matchId, team, index, playerId) {
+        if (!AdminManager.checkAdmin('선수 교체')) return;
         const player = ParticipantManager.list.find(p => p.id === playerId);
         const match = this.matches.find(m => m.id === matchId);
         if (!player || !match) return;
@@ -1660,6 +1884,7 @@
       },
 
       executePlayerReplacement(targetPlayerId, targetMatchId = null, targetTeam = null, targetIndex = -1) {
+        if (!AdminManager.checkAdmin('선수 교체')) return;
         if (!this.selectedPlayerForChange) return;
 
         UndoRedoManager.record(); // ↩️ 되돌리기 기록
@@ -1957,6 +2182,7 @@
         this.updateCardState(matchId); StatsManager.calculateAndRender(); App.saveState();
       },
       lockScore(matchId) {
+        if (!AdminManager.checkAdmin('점수 확정')) return;
         const match = this.matches.find(m => m.id === matchId); if (!match) return;
         const sA = parseInt(match.scoreA, 10), sB = parseInt(match.scoreB, 10);
         if (isNaN(sA) || isNaN(sB)) {
@@ -2020,6 +2246,7 @@
       draggedMatchId: null,
 
       handleDragStart(e, matchId) {
+        if (!AdminManager.isAdmin) { e.preventDefault(); return; }
         this.draggedMatchId = matchId;
         e.dataTransfer.setData('text/plain', matchId);
         e.dataTransfer.effectAllowed = 'move';
@@ -2055,6 +2282,7 @@
 
       handleDrop(e, targetId) {
         e.preventDefault();
+        if (!AdminManager.checkAdmin('경기 순서 변경')) return;
         const draggedId = e.dataTransfer.getData('text/plain') || this.draggedMatchId;
         this.handleDragEnd(e);
 
@@ -2078,6 +2306,7 @@
       },
 
       moveMatch(matchId, direction) {
+        if (!AdminManager.checkAdmin('경기 순서 변경')) return;
         const idx = this.matches.findIndex(m => m.id === matchId);
         if (idx === -1) return;
 
@@ -2196,11 +2425,15 @@
             }
           }
 
+          const absentToggleBtn = AdminManager.isAdmin
+            ? (isAbs ? `<button class="btn-restore-toggle" title="참석으로 복원" onclick="MatchingManager.toggleAbsent('${p.id}', false)"><i class="ph ph-arrow-u-up-left"></i></button>`
+                     : `<button class="btn-absent-toggle" title="불참으로 지정" onclick="MatchingManager.toggleAbsent('${p.id}', true)"><i class="ph ph-x"></i></button>`)
+            : '';
+
           return `
             <div class="participant-v-item ${isAbs ? 'absent-item' : ''} ${isSelectedTarget ? 'selected-for-change' : ''}">
               <div class="name-box">
-                ${isAbs ? `<button class="btn-restore-toggle" title="참석으로 복원" onclick="MatchingManager.toggleAbsent('${p.id}', false)"><i class="ph ph-arrow-u-up-left"></i></button>`
-                        : `<button class="btn-absent-toggle" title="불참으로 지정" onclick="MatchingManager.toggleAbsent('${p.id}', true)"><i class="ph ph-x"></i></button>`}
+                ${absentToggleBtn}
                 <span class="name-text">${p.name} ${p.gender === 'F' ? '<span class="badge-f">(여)</span>' : '<span class="badge-m">(남)</span>'}</span>
               </div>
               <div style="display:flex; align-items:center; flex-shrink:0; white-space:nowrap;">
@@ -2298,6 +2531,9 @@
           const matchTypeStr = m.typeLabel || (m.mode === 'mixed' ? '혼복' : '복식');
           const getPlayerNames = (pIds, teamKey) => pIds.map((id, pIdx) => {
             if (!id) {
+              if (!AdminManager.isAdmin) {
+                return `<div class="player-item blank-slot-item"><span style="color:var(--text-muted); font-size:0.9rem;">[미정]</span></div>`;
+              }
               const attendingList = ParticipantManager.list.filter(p => !this.absentPlayers.has(p.id));
               const optionsHtml = attendingList.map(p => `<option value="${p.id}">${p.name} (${p.gender === 'F' ? '여' : '남'})</option>`).join('');
               return `
@@ -2318,26 +2554,26 @@
             const seqNum = counts[p.id] || 1;
             const gBadge = p.gender === 'F' ? '<span class="badge-f">(여)</span>' : '<span class="badge-m">(남)</span>';
             const bonus = (this.latecomerBonus && this.latecomerBonus[p.id]) || 0;
-            const bonusBadgeHtml = (bonus > 0) ? `<span class="late-bonus-badge" title="지각 보정 +${bonus}경기">(+${bonus})</span>` : '';
+            const bonusBadgeHtml = (AdminManager.isAdmin && bonus > 0) ? `<span class="late-bonus-badge" title="지각 보정 +${bonus}경기">(+${bonus})</span>` : '';
 
             const excludedCount = this.matches.filter(matchObj => [...(matchObj.teamA || []), ...(matchObj.teamB || [])].includes(p.id) && (matchObj.excludedStatsPlayers || []).includes(p.id)).length;
             const excludedBadgeHtml = excludedCount > 0 ? `<span class="stats-excluded-count-badge" title="총 통계 미반영 -${excludedCount}경기">(-${excludedCount})</span>` : '';
 
-            const deleteXBtn = `
+            const deleteXBtn = AdminManager.isAdmin ? `
               <span class="btn-player-delete-x" onclick="event.stopPropagation(); MatchingManager.removePlayerFromMatch('${m.id}', '${teamKey}', ${pIdx})" title="${p.name} 삭제 (빈칸으로 변경)">✕</span>
-            `;
+            ` : '';
 
-            const statsToggleBtn = `
+            const statsToggleBtn = AdminManager.isAdmin ? `
               <button class="btn-stats-toggle ${isExcluded ? 'excluded' : 'included'}" onclick="event.stopPropagation(); MatchingManager.toggleStatsExclusion('${m.id}', '${p.id}')" title="${isExcluded ? '클릭하여 통계 기록 포함' : '클릭하여 통계 기록 제외'}">
                 ${isExcluded ? '🚫미반영' : '📊반영'}
               </button>
-            `;
+            ` : '';
 
-            const clickAttr = `onclick="MatchingManager.selectPlayerForChange('${m.id}', '${teamKey}', ${pIdx}, '${p.id}')"`;
-            const titleAttr = isSelected
-              ? `title="선택된 선수 (다시 클릭하면 선택 취소)"`
-              : (sel ? `title="클릭하면 [${sel.name}] 선수와 즉시 맞교체됩니다"` : `title="클릭하여 다른 선수와 맞교체"`);
-            const clickableClass = 'clickable-player';
+            const clickAttr = AdminManager.isAdmin ? `onclick="MatchingManager.selectPlayerForChange('${m.id}', '${teamKey}', ${pIdx}, '${p.id}')"` : '';
+            const titleAttr = AdminManager.isAdmin
+              ? (isSelected ? `title="선택된 선수 (다시 클릭하면 선택 취소)"` : (sel ? `title="클릭하면 [${sel.name}] 선수와 즉시 맞교체됩니다"` : `title="클릭하여 다른 선수와 맞교체"`))
+              : '';
+            const clickableClass = AdminManager.isAdmin ? 'clickable-player' : '';
 
             return `<div class="player-item ${clickableClass} ${isSelected ? 'selected-for-change' : ''} ${isExcluded ? 'stats-excluded-player' : ''}" ${clickAttr} ${titleAttr}>
               <span>${p.name}</span> ${gBadge} <span class="match-seq-badge">(${seqNum})</span>${bonusBadgeHtml}${excludedBadgeHtml}
@@ -2349,14 +2585,33 @@
           const sA = parseInt(m.scoreA, 10), sB = parseInt(m.scoreB, 10), isCompleted = !isNaN(sA) && !isNaN(sB);
           const winnerA = isCompleted && sA > sB ? 'winner' : '', winnerB = isCompleted && sB > sA ? 'winner' : '';
 
-          const isScoreDisabled = m.isScoreLocked;
+          const isScoreDisabled = !AdminManager.isAdmin || m.isScoreLocked;
 
           let lockBtnHtml = '';
-          if (m.isScoreLocked) {
-            lockBtnHtml = `<button class="btn btn-secondary btn-sm" onclick="MatchingManager.unlockScore('${m.id}')" title="점수 수정 잠금 해제"><i class="ph ph-pencil-simple"></i> 점수 수정</button>`;
-          } else {
-            lockBtnHtml = `<button class="btn btn-yellow btn-sm btn-lock-score" onclick="MatchingManager.lockScore('${m.id}')" title="점수 입력 완료 및 확정"><i class="ph ph-check"></i> 확정</button>`;
+          if (AdminManager.isAdmin) {
+            if (m.isScoreLocked) {
+              lockBtnHtml = `<button class="btn btn-secondary btn-sm" onclick="MatchingManager.unlockScore('${m.id}')" title="점수 수정 잠금 해제"><i class="ph ph-pencil-simple"></i> 점수 수정</button>`;
+            } else {
+              lockBtnHtml = `<button class="btn btn-yellow btn-sm btn-lock-score" onclick="MatchingManager.lockScore('${m.id}')" title="점수 입력 완료 및 확정"><i class="ph ph-check"></i> 확정</button>`;
+            }
           }
+
+          const orderControlsHtml = AdminManager.isAdmin ? `
+            <span class="drag-handle" draggable="true"
+                  ondragstart="MatchingManager.handleDragStart(event, '${m.id}')"
+                  ondragend="MatchingManager.handleDragEnd(event)"
+                  title="여기를 클릭하여 드래그하면 경기 순서가 변경됩니다">
+              <i class="ph-bold ph-dots-six-vertical"></i>
+            </span>
+            <div style="display:inline-flex; flex-direction:column; gap:2px; margin-right:4px;">
+              <button class="btn-move-match" onclick="MatchingManager.moveMatch('${m.id}', 'up')" title="위로 한 칸 이동">▲</button>
+              <button class="btn-move-match" onclick="MatchingManager.moveMatch('${m.id}', 'down')" title="아래로 한 칸 이동">▼</button>
+            </div>
+          ` : '';
+
+          const deleteCardBtnHtml = AdminManager.isAdmin ? `
+            <button class="btn-card-delete" onclick="MatchingManager.deleteSingleMatch('${m.id}')" title="이 경기 삭제"><i class="ph ph-trash"></i> 삭제</button>
+          ` : '';
 
           return `
             <div class="match-card ${m.isScoreLocked ? 'score-locked' : ''}" data-id="${m.id}"
@@ -2365,16 +2620,7 @@
                  ondrop="MatchingManager.handleDrop(event, '${m.id}')">
               <div class="match-card-header">
                 <div style="display:flex; align-items:center; gap:8px;">
-                  <span class="drag-handle" draggable="true"
-                        ondragstart="MatchingManager.handleDragStart(event, '${m.id}')"
-                        ondragend="MatchingManager.handleDragEnd(event)"
-                        title="여기를 클릭하여 드래그하면 경기 순서가 변경됩니다">
-                    <i class="ph-bold ph-dots-six-vertical"></i>
-                  </span>
-                  <div style="display:inline-flex; flex-direction:column; gap:2px; margin-right:4px;">
-                    <button class="btn-move-match" onclick="MatchingManager.moveMatch('${m.id}', 'up')" title="위로 한 칸 이동">▲</button>
-                    <button class="btn-move-match" onclick="MatchingManager.moveMatch('${m.id}', 'down')" title="아래로 한 칸 이동">▼</button>
-                  </div>
+                  ${orderControlsHtml}
                   <span class="game-title">
                     <i class="ph ph-trophy"></i> ${gameNum}GAME 
                     <span class="game-type-badge">${matchTypeStr}</span>
@@ -2382,7 +2628,7 @@
                 </div>
                 <div class="match-card-actions">
                   <span class="match-status ${isCompleted ? 'status-completed' : ''}">${isCompleted ? '경기 완료' : '진행 예정'}</span>
-                  <button class="btn-card-delete" onclick="MatchingManager.deleteSingleMatch('${m.id}')" title="이 경기 삭제"><i class="ph ph-trash"></i> 삭제</button>
+                  ${deleteCardBtnHtml}
                 </div>
               </div>
               <div class="teams-container">
@@ -2438,7 +2684,12 @@
       },
       renderMonthCheckboxes() {
         const container = document.getElementById('statsMonthCheckboxes'); if (!container) return;
-        if (!App.monthList || App.monthList.length === 0) { container.innerHTML = `<span style="color: var(--text-muted); font-size: 1.1rem;">등록된 월례대회가 없습니다.</span>`; return; }
+        const selectAllBtn = document.getElementById('statsSelectAllBtn');
+        if (!App.monthList || App.monthList.length === 0) {
+          container.innerHTML = `<span style="color: var(--text-muted); font-size: 1.1rem;">등록된 월례대회가 없습니다.</span>`;
+          if (selectAllBtn) selectAllBtn.style.display = 'none';
+          return;
+        }
         container.innerHTML = App.monthList.map(m => {
           const isChecked = App.selectedStatsMonths.includes(m);
           return `
@@ -2448,6 +2699,18 @@
             </label>
           `;
         }).join('');
+
+        if (selectAllBtn) {
+          selectAllBtn.style.display = 'inline-flex';
+          const isAllSelected = App.monthList.length > 0 && App.monthList.every(m => App.selectedStatsMonths.includes(m));
+          selectAllBtn.textContent = isAllSelected ? '전체 해제' : '전체 선택';
+        }
+      },
+      toggleSelectAllMonths() {
+        if (!App.monthList || App.monthList.length === 0) return;
+        const isAllSelected = App.monthList.every(m => App.selectedStatsMonths.includes(m));
+        App.selectedStatsMonths = isAllSelected ? [] : [...App.monthList];
+        this.calculateAndRender();
       },
       toggleMonthFilter(monthName, isChecked) {
         if (isChecked) { if (!App.selectedStatsMonths.includes(monthName)) App.selectedStatsMonths.push(monthName); }
@@ -2459,9 +2722,7 @@
         ParticipantManager.list.forEach(p => {
           statsMap[p.id] = { id: p.id, name: p.name, gender: p.gender, tournamentCount: 0, played: 0, wins: 0, losses: 0, winRate: 0, ptsWon: 0, ptsLost: 0, ptsDiff: 0 };
         });
-        if (!App.selectedStatsMonths || App.selectedStatsMonths.length === 0) {
-          App.selectedStatsMonths = App.monthList.length > 0 ? [App.monthList[App.monthList.length - 1]] : [...App.monthList];
-        }
+        if (!App.selectedStatsMonths) App.selectedStatsMonths = [];
         App.selectedStatsMonths.forEach(mName => {
           const tournament = App.tournaments[mName]; if (!tournament) return;
           const playerPlayedInMonth = new Set();
@@ -2513,6 +2774,10 @@
           th.title = '클릭하여 오름차순/내림차순 정렬';
         });
         const tbody = document.getElementById('statsTableBody'); if (!tbody) return;
+        if (!App.selectedStatsMonths || App.selectedStatsMonths.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="10" class="empty-state"><i class="ph ph-funnel"></i><p>통계를 조회할 월례대회를 위에서 체크해 주세요.</p></td></tr>`;
+          return;
+        }
         const stats = this.calculateStats();
         if (stats.length === 0) { tbody.innerHTML = `<tr><td colspan="11" class="empty-state"><i class="ph ph-chart-bar"></i><p>등록된 참가자가 없습니다.</p></td></tr>`; return; }
         tbody.innerHTML = stats.map((st, index) => {
@@ -2791,6 +3056,7 @@
       },
 
       importJsonBackup(file) {
+        if (!AdminManager.checkAdmin('데이터 복원')) return;
         if (!file) return;
         const reader = new FileReader();
         reader.onload = (e) => {

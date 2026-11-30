@@ -293,6 +293,14 @@
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .btn-select-all-months {
+      margin-left: auto;
+      padding: 6px 14px;
+      font-size: 0.9rem;
+      white-space: nowrap;
     }
 
     .month-checkbox-item {
@@ -697,6 +705,9 @@
             <i class="ph ph-funnel"></i> 월별 통계:
           </span>
           <div id="viewerStatsMonthCheckboxes" class="month-checkboxes-group"></div>
+          <button id="viewerStatsSelectAllBtn" class="btn btn-link btn-select-all-months" onclick="ViewerApp.toggleSelectAllStatsMonths()">
+            전체 선택
+          </button>
         </div>
 
         <div style="overflow-x: auto;">
@@ -873,9 +884,11 @@
 
       renderStatsMonthCheckboxes() {
         const container = document.getElementById('viewerStatsMonthCheckboxes');
+        const selectAllBtn = document.getElementById('viewerStatsSelectAllBtn');
         if (!container) return;
         if (!this.monthList || this.monthList.length === 0) {
           container.innerHTML = `<span style="color: var(--text-muted); font-size: 0.95rem;">등록된 월례대회가 없습니다.</span>`;
+          if (selectAllBtn) selectAllBtn.style.display = 'none';
           return;
         }
         container.innerHTML = this.monthList.map(m => {
@@ -887,6 +900,20 @@
             </label>
           `;
         }).join('');
+
+        if (selectAllBtn) {
+          selectAllBtn.style.display = 'inline-flex';
+          const isAllSelected = this.monthList.length > 0 && this.monthList.every(m => this.selectedStatsMonths.includes(m));
+          selectAllBtn.textContent = isAllSelected ? '전체 해제' : '전체 선택';
+        }
+      },
+
+      toggleSelectAllStatsMonths() {
+        if (!this.monthList || this.monthList.length === 0) return;
+        this.hasUserCustomizedStatsMonths = true;
+        const isAllSelected = this.monthList.every(m => this.selectedStatsMonths.includes(m));
+        this.selectedStatsMonths = isAllSelected ? [] : [...this.monthList];
+        this.renderLeaderboard();
       },
 
       toggleStatsMonth(monthName, isChecked) {
