@@ -546,6 +546,34 @@
       padding: 12px 14px;
       text-align: center;
       border-bottom: 2px solid var(--vivid-yellow);
+      white-space: nowrap;
+    }
+
+    .custom-table th.sortable {
+      cursor: pointer;
+      user-select: none;
+      transition: var(--transition);
+    }
+
+    .custom-table th.sortable:hover {
+      background: rgba(255, 255, 0, 0.15);
+    }
+
+    .custom-table th.sortable.sort-active {
+      background: rgba(255, 255, 0, 0.22);
+      color: #ffffff;
+    }
+
+    .sort-indicator {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 0.78rem;
+      opacity: 0.55;
+    }
+
+    .custom-table th.sortable.sort-active .sort-indicator {
+      opacity: 1;
+      color: var(--vivid-yellow);
     }
 
     .custom-table td {
@@ -710,7 +738,7 @@
             <i class="ph ph-ranking"></i> 통계
           </h2>
           <span style="color: var(--text-muted); font-size: 0.9rem;">
-            * 순위 기준: 승률 > 득실차 > 다승 > 최소 패배
+            * 순위 기준: 승 &gt; 득실차 &gt; 승률 &gt; 최소 패배 (항목 클릭 시 정렬)
           </span>
         </div>
 
@@ -728,16 +756,16 @@
           <table class="custom-table" id="leaderboardTable">
             <thead>
               <tr>
-                <th style="width: 70px;">순위</th>
-                <th>선수명</th>
-                <th style="width: 70px;">성별</th>
-                <th style="width: 70px;">참여 수</th>
-                <th style="width: 80px;">경기수</th>
-                <th style="width: 70px;">승</th>
-                <th style="width: 70px;">패</th>
-                <th style="width: 90px;">승률</th>
-                <th style="width: 80px;">득실차</th>
-                <th style="width: 80px;">총득점</th>
+                <th class="sortable" data-sort="rank" onclick="ViewerApp.setSort('rank')" style="width: 70px;">순위<span class="sort-indicator">⇅</span></th>
+                <th class="sortable" data-sort="name" onclick="ViewerApp.setSort('name')">선수명<span class="sort-indicator">⇅</span></th>
+                <th class="sortable" data-sort="gender" onclick="ViewerApp.setSort('gender')" style="width: 70px;">성별<span class="sort-indicator">⇅</span></th>
+                <th class="sortable" data-sort="tournamentCount" onclick="ViewerApp.setSort('tournamentCount')" style="width: 85px;">참여 수<span class="sort-indicator">⇅</span></th>
+                <th class="sortable" data-sort="played" onclick="ViewerApp.setSort('played')" style="width: 85px;">경기수<span class="sort-indicator">⇅</span></th>
+                <th class="sortable" data-sort="wins" onclick="ViewerApp.setSort('wins')" style="width: 70px;">승<span class="sort-indicator">⇅</span></th>
+                <th class="sortable" data-sort="losses" onclick="ViewerApp.setSort('losses')" style="width: 70px;">패<span class="sort-indicator">⇅</span></th>
+                <th class="sortable" data-sort="winRate" onclick="ViewerApp.setSort('winRate')" style="width: 90px;">승률<span class="sort-indicator">⇅</span></th>
+                <th class="sortable" data-sort="ptsDiff" onclick="ViewerApp.setSort('ptsDiff')" style="width: 85px;">득실차<span class="sort-indicator">⇅</span></th>
+                <th class="sortable" data-sort="ptsWon" onclick="ViewerApp.setSort('ptsWon')" style="width: 85px;">총득점<span class="sort-indicator">⇅</span></th>
               </tr>
             </thead>
             <tbody id="leaderboardTableBody">
@@ -760,6 +788,8 @@
       hasUserCustomizedStatsMonths: false,
       tournaments: {},
       participants: [],
+      sortKey: 'rank',
+      sortOrder: 'asc',
       
       autoRefreshInterval: null,
 
@@ -1037,8 +1067,33 @@
         }).join('');
       },
 
+      setSort(key) {
+        if (this.sortKey === key) {
+          this.sortOrder = this.sortOrder === 'asc' ? 'desc' : 'asc';
+        } else {
+          this.sortKey = key;
+          this.sortOrder = (key === 'rank' || key === 'name' || key === 'gender') ? 'asc' : 'desc';
+        }
+        this.renderLeaderboard();
+      },
+
+      updateSortHeaders() {
+        document.querySelectorAll('#leaderboardTable th.sortable').forEach(th => {
+          const key = th.dataset.sort;
+          const ind = th.querySelector('.sort-indicator');
+          if (key === this.sortKey) {
+            th.classList.add('sort-active');
+            if (ind) ind.textContent = this.sortOrder === 'asc' ? '▲' : '▼';
+          } else {
+            th.classList.remove('sort-active');
+            if (ind) ind.textContent = '⇅';
+          }
+        });
+      },
+
       renderLeaderboard() {
         this.renderStatsMonthCheckboxes();
+        this.updateSortHeaders();
 
         const tbody = document.getElementById('leaderboardTableBody');
         if (!tbody) return;
@@ -1119,24 +1174,42 @@
           });
         });
 
-        // 1경기 이상 출전한 선수만 랭킹 상단에 표시 (0경기는 하단 정렬)
+        // 1. 순위 산정: 1순위 승(wins), 2순위 득실차(ptsDiff), 3순위 승률, 4순위 최소 패배 (0경기는 하단)
         const statList = Object.values(stats);
         statList.sort((a, b) => {
           if (b.played === 0 && a.played > 0) return -1;
           if (a.played === 0 && b.played > 0) return 1;
-          if (b.winRate !== a.winRate) return b.winRate - a.winRate;
-          if (b.ptsDiff !== a.ptsDiff) return b.ptsDiff - a.ptsDiff;
           if (b.wins !== a.wins) return b.wins - a.wins;
-          return a.losses - b.losses;
+          if (b.ptsDiff !== a.ptsDiff) return b.ptsDiff - a.ptsDiff;
+          if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+          if (a.losses !== b.losses) return a.losses - b.losses;
+          return a.name.localeCompare(b.name);
         });
+        statList.forEach((st, idx) => { st.rank = idx + 1; });
+
+        // 2. 사용자가 선택한 컬럼 기준으로 오름차순/내림차순 정렬
+        if (this.sortKey !== 'rank' || this.sortOrder !== 'asc') {
+          statList.sort((a, b) => {
+            const valA = a[this.sortKey];
+            const valB = b[this.sortKey];
+            let cmp = 0;
+            if (typeof valA === 'string') {
+              cmp = valA.localeCompare(valB);
+            } else {
+              cmp = valA - valB;
+            }
+            if (cmp === 0) return a.rank - b.rank;
+            return this.sortOrder === 'asc' ? cmp : -cmp;
+          });
+        }
 
         if (statList.length === 0 || totalMatchesCount === 0) {
           tbody.innerHTML = `<tr><td colspan="10" style="padding: 30px; color: var(--text-muted);">선택한 월에 진행된 경기 결과가 없습니다.</td></tr>`;
           return;
         }
 
-        tbody.innerHTML = statList.map((st, idx) => {
-          const rank = idx + 1;
+        tbody.innerHTML = statList.map(st => {
+          const rank = st.rank;
           let rankDisplay = rank;
           let rankClass = '';
           if (rank === 1) { rankDisplay = '🥇 1'; rankClass = 'rank-1'; }
